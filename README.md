@@ -28,14 +28,27 @@ make help         # lists build and test targets
 ./exam_system
 ```
 
+Want sample questions to play with? `make demo` copies the files in
+`examples/` into a separate `demo-data/` folder and starts the app there, so
+your real data files are untouched.
+
 Without make: `g++ -std=c++17 -O2 -o exam_system main.cpp`.
 On Windows (MinGW or Code::Blocks) the same source builds `exam_system.exe`.
 
 ## Default login
 
 The built-in admin account is username `admin`, password `admin123`.
-Create student accounts from **Admin > Manage Students**. Change the admin
-password in `AuthenticationManager` before using this anywhere real.
+Create student accounts from **Admin > Manage Students**.
+
+To use a different admin password without editing the code, set the
+`EXAM_ADMIN_PASSWORD` environment variable before starting the app:
+
+```bash
+EXAM_ADMIN_PASSWORD='choose-something-better' ./exam_system
+```
+
+(On Windows: `set EXAM_ADMIN_PASSWORD=...` in cmd, or `$env:EXAM_ADMIN_PASSWORD="..."`
+in PowerShell.) When it is set, `admin123` no longer works.
 
 ## Data files
 
