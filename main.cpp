@@ -1202,9 +1202,17 @@ int main()
 
         string username, password;
         cout << "Username: ";
-        cin >> username;
+        if (!(cin >> username))
+        {
+            cout << "\nInput closed. Exiting." << endl;
+            break;
+        }
         cout << "Password: ";
-        cin >> password;
+        if (!(cin >> password))
+        {
+            cout << "\nInput closed. Exiting." << endl;
+            break;
+        }
 
         User *user = authManager.authenticateUser(userChoice, username, password);
 
