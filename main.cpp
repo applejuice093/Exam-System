@@ -234,24 +234,24 @@ private:
         questionBank = loadQuestionBank();
     }
 
-    // Returns false if the question bank could not be written.
+    // Returns false if the question bank could not be written. Goes through
+    // rewriteLines (temp file + rename) so an interrupted save can't leave a
+    // truncated questions.txt behind.
     bool saveQuestions()
     {
-        ofstream file("questions.txt");
-        if (!file.is_open())
-            return false;
+        vector<string> lines;
+        lines.reserve(questionBank.size() * 7);
         for (const auto &q : questionBank)
         {
-            file << q.getQuestionID() << endl;
-            file << q.getQuestionText() << endl;
-            file << q.getOptionA() << endl;
-            file << q.getOptionB() << endl;
-            file << q.getOptionC() << endl;
-            file << q.getOptionD() << endl;
-            file << q.getCorrectAnswer() << endl;
+            lines.push_back(to_string(q.getQuestionID()));
+            lines.push_back(q.getQuestionText());
+            lines.push_back(q.getOptionA());
+            lines.push_back(q.getOptionB());
+            lines.push_back(q.getOptionC());
+            lines.push_back(q.getOptionD());
+            lines.push_back(string(1, q.getCorrectAnswer()));
         }
-        file.close();
-        return static_cast<bool>(file);
+        return rewriteLines("questions.txt", lines);
     }
 
     void addQuestion()
