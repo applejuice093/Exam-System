@@ -13,17 +13,27 @@
 
 #include <cctype>
 
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+
 #include "exam_utils.h"
 
 using namespace std;
 
-// Clears the console on both Windows and Unix-like systems.
+// Clears the console on both Windows and Unix-like systems. Skipped when
+// output is redirected (pipes, log files, the smoke test) so it doesn't
+// spill escape codes or "TERM not set" warnings into the output.
 void clearScreen()
 {
 #ifdef _WIN32
-    system("cls");
+    if (_isatty(_fileno(stdout)))
+        system("cls");
 #else
-    system("clear");
+    if (isatty(fileno(stdout)))
+        system("clear");
 #endif
 }
 
@@ -234,24 +244,24 @@ private:
         questionBank = loadQuestionBank();
     }
 
-    // Returns false if the question bank could not be written.
+    // Returns false if the question bank could not be written. Goes through
+    // rewriteLines (temp file + rename) so an interrupted save can't leave a
+    // truncated questions.txt behind.
     bool saveQuestions()
     {
-        ofstream file("questions.txt");
-        if (!file.is_open())
-            return false;
+        vector<string> lines;
+        lines.reserve(questionBank.size() * 7);
         for (const auto &q : questionBank)
         {
-            file << q.getQuestionID() << endl;
-            file << q.getQuestionText() << endl;
-            file << q.getOptionA() << endl;
-            file << q.getOptionB() << endl;
-            file << q.getOptionC() << endl;
-            file << q.getOptionD() << endl;
-            file << q.getCorrectAnswer() << endl;
+            lines.push_back(to_string(q.getQuestionID()));
+            lines.push_back(q.getQuestionText());
+            lines.push_back(q.getOptionA());
+            lines.push_back(q.getOptionB());
+            lines.push_back(q.getOptionC());
+            lines.push_back(q.getOptionD());
+            lines.push_back(string(1, q.getCorrectAnswer()));
         }
-        file.close();
-        return static_cast<bool>(file);
+        return rewriteLines("questions.txt", lines);
     }
 
     void addQuestion()
@@ -760,6 +770,9 @@ public:
 
     void showMenu() override
     {
+        // The Admin object lives for the whole session, so re-read the bank
+        // on every login to pick up edits made to questions.txt meanwhile.
+        loadQuestions();
         int choice;
         while (true)
         {
@@ -835,6 +848,9 @@ private:
         return completed;
     }
 
+    // Returns this student's assigned exams in file order. A hand-edited or
+    // old assignments.txt may repeat a line; each exam is listed only once
+    // so it can't show up twice as pending.
     vector<string> getAssignedExams()
     {
         vector<string> assigned;
@@ -845,7 +861,8 @@ private:
             AssignmentRecord rec;
             while (getline(assignFile, line))
             {
-                if (parseAssignmentLine(line, rec) && rec.student == this->username)
+                if (parseAssignmentLine(line, rec) && rec.student == this->username &&
+                    find(assigned.begin(), assigned.end(), rec.exam) == assigned.end())
                     assigned.push_back(rec.exam);
             }
             assignFile.close();
@@ -936,7 +953,7 @@ private:
         int score = 0;
         cout << "\n========== " << selectedExamName << " ==========" << endl;
         cout << "Total Questions: " << numQuestions << endl;
-        cout << "Time limit: " << numQuestions << " minutes" << endl;
+        cout << "Time limit: " << countWithUnit(numQuestions, "minute") << endl;
 
         time_t startTime = time(0);
         time_t timeLimit = numQuestions * 60;
@@ -950,6 +967,9 @@ private:
                 break;
             }
 
+            // Show the remaining time so students can pace themselves.
+            cout << "\n[Time left: " << formatClock(static_cast<long>(timeLimit - (currentTime - startTime)))
+                 << " | Question " << (i + 1) << " of " << numQuestions << "]";
             examQuestions[i].displayQuestion();
             char answer = readAnswerChoice("Your answer (A/B/C/D): ");
 
@@ -1089,6 +1109,17 @@ public:
     }
 };
 
+// The admin password comes from the EXAM_ADMIN_PASSWORD environment variable
+// when it is set and non-empty, so a deployment doesn't have to keep the
+// well-known default. Falls back to "admin123" for local use.
+string adminPassword()
+{
+    const char *fromEnv = getenv("EXAM_ADMIN_PASSWORD");
+    if (fromEnv != nullptr && *fromEnv != '\0')
+        return fromEnv;
+    return "admin123";
+}
+
 class AuthenticationManager
 {
 private:
@@ -1096,7 +1127,7 @@ private:
     vector<Student> students;
 
 public:
-    AuthenticationManager() : adminUser("admin", processPassword("admin123"), "Admin User")
+    AuthenticationManager() : adminUser("admin", processPassword(adminPassword()), "Admin User")
     {
         loadStudents();
     }
@@ -1171,9 +1202,17 @@ int main()
 
         string username, password;
         cout << "Username: ";
-        cin >> username;
+        if (!(cin >> username))
+        {
+            cout << "\nInput closed. Exiting." << endl;
+            break;
+        }
         cout << "Password: ";
-        cin >> password;
+        if (!(cin >> password))
+        {
+            cout << "\nInput closed. Exiting." << endl;
+            break;
+        }
 
         User *user = authManager.authenticateUser(userChoice, username, password);
 

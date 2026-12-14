@@ -273,3 +273,24 @@ inline bool isAcceptablePassword(const std::string &password)
         return false;
     return isStorablePassword(password);
 }
+
+// Formats a number of seconds as "m:ss" (e.g. 75 -> "1:15") for the exam
+// countdown. Negative values are shown as "0:00".
+inline std::string formatClock(long seconds)
+{
+    if (seconds < 0)
+        seconds = 0;
+    long minutes = seconds / 60;
+    long secs = seconds % 60;
+    std::string out = std::to_string(minutes) + ":";
+    if (secs < 10)
+        out += "0";
+    out += std::to_string(secs);
+    return out;
+}
+
+// Returns "1 minute" / "3 minutes" style text so messages read naturally.
+inline std::string countWithUnit(long count, const std::string &unit)
+{
+    return std::to_string(count) + " " + unit + (count == 1 ? "" : "s");
+}

@@ -164,6 +164,18 @@ static void testUsernames()
     CHECK(!isValidUsername(std::string(33, 'a')));
 }
 
+static void testFormatting()
+{
+    CHECK(formatClock(0) == "0:00");
+    CHECK(formatClock(9) == "0:09");
+    CHECK(formatClock(75) == "1:15");
+    CHECK(formatClock(600) == "10:00");
+    CHECK(formatClock(-5) == "0:00");
+    CHECK(countWithUnit(1, "minute") == "1 minute");
+    CHECK(countWithUnit(0, "minute") == "0 minutes");
+    CHECK(countWithUnit(3, "question") == "3 questions");
+}
+
 int main()
 {
     testTrim();
@@ -176,6 +188,7 @@ int main()
     testExamLines();
     testStudentLines();
     testUsernames();
+    testFormatting();
     if (failures)
     {
         std::cerr << failures << " of " << checks << " checks failed\n";
