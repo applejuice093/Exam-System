@@ -1109,6 +1109,17 @@ public:
     }
 };
 
+// The admin password comes from the EXAM_ADMIN_PASSWORD environment variable
+// when it is set and non-empty, so a deployment doesn't have to keep the
+// well-known default. Falls back to "admin123" for local use.
+string adminPassword()
+{
+    const char *fromEnv = getenv("EXAM_ADMIN_PASSWORD");
+    if (fromEnv != nullptr && *fromEnv != '\0')
+        return fromEnv;
+    return "admin123";
+}
+
 class AuthenticationManager
 {
 private:
@@ -1116,7 +1127,7 @@ private:
     vector<Student> students;
 
 public:
-    AuthenticationManager() : adminUser("admin", processPassword("admin123"), "Admin User")
+    AuthenticationManager() : adminUser("admin", processPassword(adminPassword()), "Admin User")
     {
         loadStudents();
     }
