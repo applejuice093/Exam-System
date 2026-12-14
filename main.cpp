@@ -835,6 +835,9 @@ private:
         return completed;
     }
 
+    // Returns this student's assigned exams in file order. A hand-edited or
+    // old assignments.txt may repeat a line; each exam is listed only once
+    // so it can't show up twice as pending.
     vector<string> getAssignedExams()
     {
         vector<string> assigned;
@@ -845,7 +848,8 @@ private:
             AssignmentRecord rec;
             while (getline(assignFile, line))
             {
-                if (parseAssignmentLine(line, rec) && rec.student == this->username)
+                if (parseAssignmentLine(line, rec) && rec.student == this->username &&
+                    find(assigned.begin(), assigned.end(), rec.exam) == assigned.end())
                     assigned.push_back(rec.exam);
             }
             assignFile.close();
