@@ -760,6 +760,9 @@ public:
 
     void showMenu() override
     {
+        // The Admin object lives for the whole session, so re-read the bank
+        // on every login to pick up edits made to questions.txt meanwhile.
+        loadQuestions();
         int choice;
         while (true)
         {
