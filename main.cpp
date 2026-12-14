@@ -13,17 +13,27 @@
 
 #include <cctype>
 
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+
 #include "exam_utils.h"
 
 using namespace std;
 
-// Clears the console on both Windows and Unix-like systems.
+// Clears the console on both Windows and Unix-like systems. Skipped when
+// output is redirected (pipes, log files, the smoke test) so it doesn't
+// spill escape codes or "TERM not set" warnings into the output.
 void clearScreen()
 {
 #ifdef _WIN32
-    system("cls");
+    if (_isatty(_fileno(stdout)))
+        system("cls");
 #else
-    system("clear");
+    if (isatty(fileno(stdout)))
+        system("clear");
 #endif
 }
 
