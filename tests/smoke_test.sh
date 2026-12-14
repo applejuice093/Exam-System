@@ -134,4 +134,18 @@ fi
 grep -q "Time limit: 1 minute$" dup.txt
 grep -q "Time left: 1:00 | Question 1 of 1" dup.txt
 
+# Admin password can be overridden; the default is then refused.
+printf '1\nadmin\ns3cret\n\n6\n3\n' | EXAM_ADMIN_PASSWORD=s3cret timeout 5 "$BIN" > envpw.txt
+grep -q "Welcome, Admin User" envpw.txt
+printf '1\nadmin\nadmin123\n\n3\n' | EXAM_ADMIN_PASSWORD=s3cret timeout 5 "$BIN" > envpw2.txt
+grep -q "Invalid credentials" envpw2.txt
+
+# Input ending at the password prompt exits instead of looping.
+printf '1\nadmin\n' | timeout 5 "$BIN" > eof.txt
+grep -q "Input closed" eof.txt
+
+# Saving questions (first folder) wrote both records and left no temp file.
+[ "$(wc -l < "$WORK/questions.txt")" -eq 14 ]
+[ ! -e "$WORK/questions.txt.tmp" ]
+
 echo "smoke test passed"
