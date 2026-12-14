@@ -936,7 +936,7 @@ private:
         int score = 0;
         cout << "\n========== " << selectedExamName << " ==========" << endl;
         cout << "Total Questions: " << numQuestions << endl;
-        cout << "Time limit: " << numQuestions << " minutes" << endl;
+        cout << "Time limit: " << countWithUnit(numQuestions, "minute") << endl;
 
         time_t startTime = time(0);
         time_t timeLimit = numQuestions * 60;
@@ -950,6 +950,9 @@ private:
                 break;
             }
 
+            // Show the remaining time so students can pace themselves.
+            cout << "\n[Time left: " << formatClock(static_cast<long>(timeLimit - (currentTime - startTime)))
+                 << " | Question " << (i + 1) << " of " << numQuestions << "]";
             examQuestions[i].displayQuestion();
             char answer = readAnswerChoice("Your answer (A/B/C/D): ");
 
